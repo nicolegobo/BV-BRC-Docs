@@ -25,6 +25,8 @@ The service can accept either read files or assembled contigs. If the "Read File
 ## Read Input File
 Depending on the option chosen above (Read File or Assembled Contigs), the Input File section will request read files or assembled contigs, respectively.
 
+Fill in a paired read library, a single read library, an SRA run accession, or any combination, then click the **Send to Selected Libraries** arrow at the top of the Input File box to add them all to Selected libraries. Anything already in Selected libraries is skipped, so you can keep a field filled in and add more.
+
 ### Paired read library
 **Read File 1 & 2:**  Many paired read libraries are given as file pairs, with each file containing half of each read pair. Paired read files are expected to be sorted such that each read in a pair occurs in the same Nth position as its mate in their respective files. These files are specified as READ FILE 1 and READ FILE 2. For a given file pair, the selection of which file is READ 1 and which is READ 2 does not matter.
 
@@ -32,12 +34,65 @@ Depending on the option chosen above (Read File or Assembled Contigs), the Input
 **Read File:** The fastq file containing the reads.
 
 ### SRA run accession
-Allows direct upload of read files from the [NCBI Sequence Read Archive](https://www.ncbi.nlm.nih.gov/sra) to the BV-BRC Assembly Service. Entering the SRR accession number and clicking the arrow will add the file to the selected libraries box for use in the assembly.
+Allows direct upload of read files from the [NCBI Sequence Read Archive](https://www.ncbi.nlm.nih.gov/sra) to the BV-BRC Assembly Service. Entering the SRR accession number and clicking the **Send to Selected Libraries** arrow will add the run to the selected libraries box for use in the assembly. SRA runs cannot be used to predict the species on the form yet; see **SRA Run Accessions and the Organism** under Organism.
 
 ## Selected libraries
 Read files placed here will contribute to a single assembly.
 
+## Contigs
+Shown when **Assembled Contigs** is selected under Start with.
+
+The FASTA file of assembled contigs (nucleotide sequences) to annotate. Choose a contigs file already in your workspace from the drop-down list, or click the folder icon next to the field to browse your workspace.
+
+To use a file from your computer, click the folder icon, go to the workspace folder where the file should be saved, and click the upload icon (**Upload to current folder**). Choose the file, set its type to **contigs**, and start the upload. When the upload finishes, select the file and click **OK**. The file must be fully uploaded before it can be used for analysis.
+
+## Organism
+We identify the most likely species using genome similarity to reference genomes. You can use the predicted species or specify a different taxonomy. The Taxonomy Name and Taxonomy ID fields always hold the taxonomy that will be submitted.
+
+### Use Predicted Species
+The default choice. BV-BRC searches automatically when you choose a contigs file or add the first workspace read file to Selected libraries, comparing your input with BV-BRC Reference and Representative genomes using MinHash, the same method used by the [Similar Genome Finder Service](/quick_references/services/similar_genome_finder_service). The search uses the contigs, or for read input the first read file in Selected libraries (for paired reads, Read File 1). SRA run accessions cannot be searched yet; see **SRA Run Accessions and the Organism** below. Both bacterial and viral genomes are searched. The search can take a few minutes for large read files. If the file is still uploading, the search waits until the upload finishes.
+
+The closest match becomes the predicted species. It is shown with its Taxonomy ID and estimated ANI, and it fills in the Taxonomy Name and Taxonomy ID. The prediction is the genome's species, not the reference genome's strain.
+
+Click **View similar genomes** to see the results: the 5 closest genomes, or every genome at 90% Est. ANI or higher when there are more than 5 of those. Clicking a different row (or its radio button) makes it the prediction instead. **Search again** reruns the search, for example after an error. The search results and your choice are saved with the job.
+
+If no result reaches 92% Est. ANI, a message says so. Use the prediction only if you are confident it is the right species, or specify a different taxonomy.
+
+The results table shows the same values as the Similar Genome Finder Service:
+
+**Distance:** Mash distance, an estimate of the mutation rate between your input and the genome, calculated from shared k-mers. Smaller numbers indicate a closer relationship; 0 means the sketches are identical.
+
+**P value:** The probability of seeing this distance by chance. Lower values are more confident and are often rounded down to 0.
+
+**K-mer Counts:** The number of sampled k-mers (out of 1,000) that your input shares with the genome. Higher numbers indicate a closer relationship.
+
+**Est. ANI:** Estimated average nucleotide identity, calculated as (1 − Distance) × 100. Mash distance was designed to approximate 1 − ANI, and the estimate is most reliable above about 90% ANI. An estimated ANI of 92% or higher indicates the same species. The commonly used species boundary is about 95% ANI; in our testing, 92% still identified the species accurately, so BV-BRC uses the more lenient value before it starts limiting results. Read files can show slightly lower values than assembled contigs, because sequencing errors add k-mers that are not in the reference. This is an estimate: the organism check that runs during annotation (see below) aligns the sequences and may report a slightly different ANI.
+
+### Specify a Different Taxonomy
+Choose this to annotate the genome as an organism you name yourself rather than the prediction, for example when you already know the strain or the prediction is weak. Enter the organism in **Taxonomy Name** or **Taxonomy ID**; filling in one fills in the other. Typing a taxonomy other than the prediction selects this option automatically. You can switch back to **Use predicted species** at any time, and the prediction is filled in again.
+
+### Taxonomy Name
+The name of the organism. Start typing and choose from the list. If the species or strain is not listed, choose the most specific accurate level available. The taxon must be at the genus level or below to get the latest protein family predictions. The name is also used in the Output Name.
+
+### Taxonomy ID
+The NCBI Taxonomy ID of the organism. Entering an ID fills in the Taxonomy Name.
+
+### The Organism Check After You Submit
+After you submit, a second prediction runs during the job. BV-BRC compares the assembled contigs (for read input, after assembly) with BV-BRC Reference and Representative bacterial genomes using skani, which aligns the sequences to measure ANI. This check is more precise than the MinHash search on the form. What happens when it disagrees with the taxonomy depends on which Organism option you chose:
+
+**Use predicted species:** The genome is annotated as the species found by the check, or as the genus (written "*Genus* sp.") when the species cannot be resolved. Your label is kept in the genome name, and the Taxonomy ID and genetic code follow the check.
+
+**Specify a different taxonomy:** The taxonomy you entered is always kept. If that Taxonomy ID is not a valid NCBI Taxonomy ID, the job stops with an explanation rather than substituting the predicted organism.
+
+The check and the form agree when one taxon contains the other. For example, a genus-level prediction agrees with any species in that genus. Closely related species often cannot be told apart by this method, so a disagreement does not necessarily mean the taxonomy is wrong. The MinHash results, the check's result and the final organism are recorded in the job's log.
+
+### SRA Run Accessions and the Organism
+SRA run accessions cannot be searched for a predicted species yet. When Selected libraries includes an SRA run accession, a note appears in the Organism box and the taxonomy becomes optional. If you leave it empty, the check described above predicts the species from the assembled contigs during the job, and that species is used for annotation. You can still specify a taxonomy if you know it. If Selected libraries also includes workspace read files, the search still runs on the first of them, and the note names that file. If the check cannot identify the organism even at genus level and no taxonomy was given, the job stops and asks you to resubmit with a taxonomy.
+
 ## Parameters
+
+### Assembly Parameters
+Shown when **Read File** is selected under Start with.
 
 ### Strategy
 
@@ -63,33 +118,46 @@ The plasmidSPAdes algorithm is a software tool for assembling plasmids from whol
 #### Single-cell
 SPAdes is an assembler for both single-cell and standard (multicell) assembly, and it improves on the recently released E+V−SC assembler (specialized for single-cell data). 
 
-### Trim Reads Before Assembly
-Selecting "True" opens additional options for trimming reads.
+### Estimated Genome Size
+Shown for strategies that use it. Your estimate of how large the genome will be once assembled, in megabases (M) or kilobases (K).
 
-#### Racon and Pilon Iterrations
+### Advanced
+Click **Advanced** to show these options.
+
+#### Normalize Illumina Reads
+Apply BBNorm to reduce depth variation along the genome, down-sampling peaks of dense coverage to approximately the target coverage.
+
+#### Trim Short Reads
+Trim reads using TrimGalore to remove any recognized Illumina adapters and low-quality 5' ends.
+
+#### Filter Long Reads
+Use FiltLong to down-sample Nanopore or PacBio reads to the target size (target genome coverage × estimated genome size).
+
+#### Genome Coverage
+The target depth of reads mapped to the genome, used when normalizing and filtering reads. 200X coverage is usually very good for assembling individual genomes.
+
+#### Genome Size
+Your estimate of the assembled genome size, used with Genome Coverage to down-sample reads.
+
+#### Racon and Pilon Iterations
 The BV-BRC Assembly Service also allows for the correction of assembly errors (or “polish) using Racon and/or Pilon. Both Racon and Pilon take the contigs and the reads mapped to those contigs, and look for discrepancies between the assembly and the majority of the reads. Where there is a discrepancy, Racon or Pilon will correct the assembly if the majority of the reads call for that. Racon is for long reads (PacBio or Nanopore) and Pilon is for shorter reads (Illumina or Ion Torrent). Once the assembly has been corrected with the reads, it is still possible to do another iteration to further improve the assembly, but each one takes time. BV-BRC allows for 0 to 4 Racon or Pilon iterations.
 
 #### Min. Contig Length and Coverage
 The assembly service also provides the ability to change the minimum contig length and coverage.
 
-### Domain
-The taxonomic domain of the target organism: bacteria or archaea.
+### Annotation Parameters
 
-### Taxonomy ID
-Auto-populated after entering Taxonomy Name. If a Taxonomy ID is entered, auto-populates the Taxonomy Name
+#### Annotation Recipe
+The annotation method. This service annotates bacteria and archaea using RASTtk.
 
-### Genetic Code
-The codon translation used in calling genes.
+#### My Label
+A name you choose to identify this analysis, such as a sample or isolate name. Slashes are not allowed.
 
-### Output Folder
-The workspace folder where results will be placed.
+#### Output Name
+The Taxonomy Name followed by My Label. It is filled in automatically and is the name the results will have in your workspace.
 
-### Output Name
-Name used to uniquely identify results.
-
-## Taxonomy Name
-Taxon must be specified at the genus level or below to get the latest
-protein family predictions.
+#### Output Folder
+The workspace folder where the results will be placed.
 
 ## Output Results
 ![Comprehensive Genome Analysis Output Files](../images/cga_service_output_files.png)

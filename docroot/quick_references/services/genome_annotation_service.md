@@ -16,28 +16,66 @@ The **Annotation** submenu option under the **Services** main menu (Genomics cat
 
 ![Annotation Input Form](../images/genome_annotation_service/annotation_input_form2.png)
 
+## Input File
+
+### Contigs
+The FASTA file of assembled contigs (nucleotide sequences) to annotate. Choose a contigs file already in your workspace from the drop-down list, or click the folder icon next to the field to browse your workspace.
+
+To use a file from your computer, click the folder icon, go to the workspace folder where the file should be saved, and click the upload icon (**Upload to current folder**). Choose the file, set its type to **contigs**, and start the upload. When the upload finishes, select the file and click **OK**. The file must be fully uploaded before it can be used for annotation.
+
+## Organism
+We identify the most likely species using genome similarity to reference genomes. You can use the predicted species or specify a different taxonomy. The Taxonomy Name and Taxonomy ID fields always hold the taxonomy that will be submitted.
+
+### Use Predicted Species
+The default choice. BV-BRC searches automatically when you choose a contigs file, comparing your input with BV-BRC Reference and Representative genomes using MinHash, the same method used by the [Similar Genome Finder Service](/quick_references/services/similar_genome_finder_service). The search uses the contigs you selected. Both bacterial and viral genomes are searched. If the file is still uploading, the search waits until the upload finishes.
+
+The closest match becomes the predicted species. It is shown with its Taxonomy ID and estimated ANI, and it fills in the Taxonomy Name and Taxonomy ID. The prediction is the genome's species, not the reference genome's strain.
+
+Click **View similar genomes** to see the results: the 5 closest genomes, or every genome at 90% Est. ANI or higher when there are more than 5 of those. Clicking a different row (or its radio button) makes it the prediction instead. **Search again** reruns the search, for example after an error. The search results and your choice are saved with the job.
+
+If no result reaches 92% Est. ANI, a message says so. Use the prediction only if you are confident it is the right species, or specify a different taxonomy.
+
+The results table shows the same values as the Similar Genome Finder Service:
+
+**Distance:** Mash distance, an estimate of the mutation rate between your input and the genome, calculated from shared k-mers. Smaller numbers indicate a closer relationship; 0 means the sketches are identical.
+
+**P value:** The probability of seeing this distance by chance. Lower values are more confident and are often rounded down to 0.
+
+**K-mer Counts:** The number of sampled k-mers (out of 1,000) that your input shares with the genome. Higher numbers indicate a closer relationship.
+
+**Est. ANI:** Estimated average nucleotide identity, calculated as (1 − Distance) × 100. Mash distance was designed to approximate 1 − ANI, and the estimate is most reliable above about 90% ANI. An estimated ANI of 92% or higher indicates the same species. The commonly used species boundary is about 95% ANI; in our testing, 92% still identified the species accurately, so BV-BRC uses the more lenient value before it starts limiting results. This is an estimate: the organism check that runs during annotation (see below) aligns the sequences and may report a slightly different ANI.
+
+### Specify a Different Taxonomy
+Choose this to annotate the genome as an organism you name yourself rather than the prediction, for example when you already know the strain or the prediction is weak. Enter the organism in **Taxonomy Name** or **Taxonomy ID**; filling in one fills in the other. Typing a taxonomy other than the prediction selects this option automatically. You can switch back to **Use predicted species** at any time, and the prediction is filled in again.
+
+### Taxonomy Name
+The name of the organism. Start typing and choose from the list. If the species or strain is not listed, choose the most specific accurate level available. The taxon must be at the genus level or below to get the latest protein family predictions. The name is also used in the Output Name.
+
+### Taxonomy ID
+The NCBI Taxonomy ID of the organism. Entering an ID fills in the Taxonomy Name.
+
+### The Organism Check After You Submit
+After you submit, a second prediction runs during the job. BV-BRC compares the contigs with BV-BRC Reference and Representative bacterial genomes using skani, which aligns the sequences to measure ANI. This check is more precise than the MinHash search on the form. What happens when it disagrees with the taxonomy depends on which Organism option you chose:
+
+**Use predicted species:** The genome is annotated as the species found by the check, or as the genus (written "*Genus* sp.") when the species cannot be resolved. Your label is kept in the genome name, and the Taxonomy ID and genetic code follow the check.
+
+**Specify a different taxonomy:** The taxonomy you entered is always kept. If that Taxonomy ID is not a valid NCBI Taxonomy ID, the job stops with an explanation rather than substituting the predicted organism.
+
+The check and the form agree when one taxon contains the other. For example, a genus-level prediction agrees with any species in that genus. Closely related species often cannot be told apart by this method, so a disagreement does not necessarily mean the taxonomy is wrong. The MinHash results, the check's result and the final organism are recorded in the job's log.
+
 ## Parameters
 
-**Contigs:** The target FASTA file containing the genome sequence to annotate.
+### Annotation Recipe
+The annotation method, based on the type of organism. **Bacteria / Archaea** uses RASTtk; **Viruses - VIGOR4 annotation** and **Viruses - Lowvan annotation** use VIGOR4 or LowVan; **Bacteriophages** uses the phage annotation. The recipe is set automatically to Bacteria / Archaea or Bacteriophages when the taxonomy is one of those; for other viruses, choose VIGOR4 or LowVan. *Note:* You must select a recipe or the job may fail.
 
-**Annotation Recipe:** The method of annotation, which will be determined by the type of microorganism chosen. *Note:* You MUST select this or jobs may fail.
+### My Label
+A name you choose to identify this annotation, such as a sample or isolate name. Slashes are not allowed.
 
-**Domain** The taxonomic domain of the target organism: bacteria or
-archaea.
+### Output Name
+The Taxonomy Name followed by My Label. It is filled in automatically and is the name the annotated genome will have in your workspace.
 
-**Taxonomy Name:** The user-entered or selected taxonomic name for the organism. If the target species or strain is not listed, select the most specific, accurate taxonomic level available. 
-
-**Taxonomy ID:** A unique numerical identifier assigned by the NCBI to the source organism of the protein.
-
-**My Label:** The user-provided name to identify the annotation result.
-
-**Output Name:** The taxonomy name concatenated with the chosen label.  This name will appear in the workspace when the annotation job is complete.
-
-**Output Folder:** The workspace folder where results will be placed.
-
-## Taxon information
-Taxon must be specified at the genus level or below to get the latest
-protein family predictions.
+### Output Folder
+The workspace folder where the results will be placed.
 
 ## Buttons
 
